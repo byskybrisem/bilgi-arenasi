@@ -21,7 +21,7 @@ jobs:
       - run: npm test
   simulator:
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 95
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,12 +45,16 @@ jobs:
           xcrun simctl launch $UDID com.lvstedy.sipbil; sleep 20; xcrun simctl io $UDID screenshot kanit/acilis.png
           xcrun simctl spawn $UDID launchctl list | grep com.lvstedy.sipbil
       - name: Arayüz testi (Maestro)
-        timeout-minutes: 32
-        env: { MAESTRO_CLI_NO_ANALYTICS: 1, MAESTRO_DRIVER_STARTUP_TIMEOUT: 240000 }
+        timeout-minutes: 55
+        env: { MAESTRO_CLI_NO_ANALYTICS: 1, MAESTRO_DRIVER_STARTUP_TIMEOUT: 600000 }
         run: |
           java -version 2>&1 | head -1; curl -fsSL https://get.maestro.mobile.dev -o /tmp/kur.sh; bash /tmp/kur.sh 2>&1 | tail -5; export PATH="$PATH:$HOME/.maestro/bin"; maestro --version
-          (cd kanit && maestro --device $UDID test --format junit --output maestro.xml ../tests/maestro/akis.yaml) || (grep -hE 'sureye dusen|FAILED|rror' $(find ~/.maestro/tests -name 'maestro.log') | cut -c1-240 | tail -25; exit 1)
-          grep -hE 'sureye dusen' $(find ~/.maestro/tests -name 'maestro.log') | tail -2 || true
+          dene() { (cd kanit && maestro --device $UDID test --format junit --output maestro.xml ../tests/maestro/akis.yaml) 2>&1 | tee /tmp/maestro.txt | grep -v "^[[:space:]]*at "; return ${PIPESTATUS[0]}; }
+          set +e; dene; S=$?
+          # Yalnız test aracının sürücüsü açılamazsa bir kez daha dener; oyun hatasında denemez.
+          if [ $S -ne 0 ] && grep -q "driver not ready" /tmp/maestro.txt; then echo "surucu acilamadi, ikinci deneme"; dene; S=$?; fi
+          find ~/.maestro/tests -name maestro.log -exec grep -hE "sureye dusen|FAILED" {} + | cut -c1-240 | tail -20
+          exit $S
       - name: Görüntüleri günlüğe küçültülmüş yaz
         if: always()
         run: |
