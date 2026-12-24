@@ -2,7 +2,9 @@ name: iOS
 on:
   push: { branches: [main] }
   workflow_dispatch:
-concurrency: { group: ios-${{ github.ref }}, cancel-in-progress: true }
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
 permissions: { contents: read }
 # İmza anahtarı, App Store Connect erişimi ve gizli değişken KULLANMAZ. Mağazaya hiçbir şey yüklemez.
 jobs:
