@@ -1,33 +1,33 @@
 {
- "yazilan": 1050,
+ "yazilan": 1119,
  "dogrulama": {
-  "tamam": 864,
-  "yok": 186
+  "tamam": 1111,
+  "çıkarıldı": 8
  },
- "bankada": 864,
+ "bankada": 1111,
  "kategori": {
-  "genel": 141,
-  "tarih": 126,
-  "cografya": 185,
-  "bilim": 127,
-  "spor": 101,
-  "edebiyat": 90,
-  "sinema": 94
+  "genel": 159,
+  "tarih": 132,
+  "cografya": 211,
+  "bilim": 163,
+  "spor": 142,
+  "edebiyat": 159,
+  "sinema": 145
  },
  "zorluk": {
-  "1": 229,
-  "2": 400,
-  "3": 235
+  "1": 300,
+  "2": 526,
+  "3": 285
  },
  "tip": {
-  "coktan": 757,
+  "coktan": 994,
   "mantik": 20,
-  "sira": 26,
+  "sira": 36,
   "harita": 45,
   "bayrak": 16
  },
- "dogruTekBasinaEnUzunOrani": 0.192,
+ "dogruTekBasinaEnUzunOrani": 0.2,
  "hata": 0,
- "uyari": 100,
- "kaynakSayfasi": 469
+ "uyari": 266,
+ "kaynakSayfasi": 624
 }
