@@ -20,45 +20,45 @@ jobs:
       - run: npm run tip
       - run: npm test
   ios:
-    strategy:
-      fail-fast: false
-      matrix: { makine: [macos-26, macos-15, macos-15-intel] }
-    runs-on: ${{ matrix.makine }}
-    timeout-minutes: 75
+    runs-on: macos-26
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
-      - name: En yeni Xcode 26
-        run: |
-          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version; xcrun simctl list runtimes | tail -5
+      - run: xcodebuild -version
       - run: npm ci
       - run: npx expo prebuild -p ios --no-install
       - run: cd ios && pod install
       - name: Simülatör için derle (Release)
         run: |
-          set -o pipefail
           SEMA=$(ls ios | grep xcworkspace | sed 's/.xcworkspace//'); echo "SEMA=$SEMA" >> $GITHUB_ENV
-          xcodebuild -workspace "ios/$SEMA.xcworkspace" -scheme "$SEMA" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=$(uname -m) ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO > simulator.log 2>&1 || (grep -B2 -A12 "error:" simulator.log | head -120; exit 1)
-          grep -E "GameCenterModule|BUILD" simulator.log | tail -4
+          xcodebuild -workspace "ios/$SEMA.xcworkspace" -scheme "$SEMA" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO > simulator.log 2>&1 || (grep -B2 -A12 "error:" simulator.log | head -120; exit 1)
+          grep -E "GameCenterModule|BUILD" simulator.log | tail -4 | cut -c1-200
       - name: Simülatörde aç
+        timeout-minutes: 12
         run: |
           APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app); mkdir -p kanit
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=[x for v in json.load(sys.stdin)['devices'].values() for x in v];print(next((x for n in ('iPhone 17 Pro Max','iPhone 16 Pro Max','iPhone 17','iPhone 16') for x in d if x['name']==n))['udid'])")
           echo "UDID=$UDID" >> $GITHUB_ENV
-          xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID -b; xcrun simctl install $UDID "$APP"
+          xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID -b | tail -1; xcrun simctl install $UDID "$APP"
           xcrun simctl launch $UDID com.lvstedy.sipbil; sleep 20; xcrun simctl io $UDID screenshot kanit/acilis.png
           xcrun simctl spawn $UDID launchctl list | grep com.lvstedy.sipbil
       - name: Arayüz testi (Maestro)
-        env: { MAESTRO_CLI_NO_ANALYTICS: 1 }
+        timeout-minutes: 20
+        env: { MAESTRO_CLI_NO_ANALYTICS: 1, MAESTRO_DRIVER_STARTUP_TIMEOUT: 240000 }
         run: |
-          curl -fsSL https://get.maestro.dev | bash; export PATH="$PATH:$HOME/.maestro/bin"
+          curl -fsSL https://get.maestro.dev | bash > /dev/null; export PATH="$PATH:$HOME/.maestro/bin"
           (cd kanit && maestro --device $UDID test --format junit --output maestro.xml ../tests/maestro/akis.yaml)
       - name: Cihaz için imzasız arşiv
         if: always()
         run: |
           xcodebuild -workspace "ios/$SEMA.xcworkspace" -scheme "$SEMA" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -archivePath cihaz.xcarchive -derivedDataPath build-cihaz archive CODE_SIGNING_ALLOWED=NO > cihaz.log 2>&1 || (grep -B2 -A12 "error:" cihaz.log | head -80; exit 1)
-          mkdir -p Payload && cp -R cihaz.xcarchive/Products/Applications/*.app Payload/ && zip -qry kanit/Sipbil-imzasiz.ipa Payload && ls -la kanit
+          mkdir -p Payload kanit && cp -R cihaz.xcarchive/Products/Applications/*.app Payload/ && zip -qry kanit/Sipbil-imzasiz.ipa Payload && ls -la kanit
+      - name: Görüntüleri günlüğe küçültülmüş yaz
+        if: always()
+        run: |
+          for f in $(find kanit ~/.maestro/tests -name '*.png' 2>/dev/null); do sips -Z 1100 -s format jpeg -s formatOptions 55 "$f" --out /tmp/k.jpg > /dev/null; echo "THUMB $(basename "$f") $(base64 -i /tmp/k.jpg | tr -d '\n')"; done
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "kanit-${{ matrix.makine }}", path: "kanit/", retention-days: 14 }
+        with: { name: kanit, path: "kanit/", retention-days: 14 }

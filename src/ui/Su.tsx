@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
 /** Yatayda dikişsiz dalga: iki periyot çizilir, bir periyot kaydırılır. */
 function dalga(w: number, h: number, g: number) {
@@ -26,10 +26,10 @@ export const Su = React.memo(function Su({ w, h, renk, seviye, durgun }: { w: nu
   return (
     <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Animated.View style={[{ position: 'absolute', width: w * 2, height: h + 14 }, arka]}>
-        <Svg width={w * 2} height={h + 14}><Path d={dalga(w, h + 14, 7)} fill={renk} opacity={0.5} /></Svg>
+        <Svg width={w * 2} height={h + 14}><Path d={dalga(w, h + 14, 7)} fill={renk} opacity={0.32} /></Svg>
       </Animated.View>
       <Animated.View style={[{ position: 'absolute', width: w * 2, height: h + 14 }, on]}>
-        <Svg width={w * 2} height={h + 14}><Path d={dalga(w, h + 14, 9)} fill={renk} /></Svg>
+        <Svg width={w * 2} height={h + 14}><Defs><LinearGradient id={'su' + renk.slice(1)} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={renk} stopOpacity={0.82} /><Stop offset="0.55" stopColor={renk} stopOpacity={0.5} /><Stop offset="1" stopColor={renk} stopOpacity={0.22} /></LinearGradient></Defs><Path d={dalga(w, h + 14, 9)} fill={`url(#su${renk.slice(1)})`} stroke="#FFFFFF" strokeOpacity={0.55} strokeWidth={1.5} /></Svg>
       </Animated.View>
     </View>
   );

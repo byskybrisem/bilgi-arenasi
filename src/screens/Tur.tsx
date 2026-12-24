@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dogruMu, limit, soruPuani } from '../core/puan';
@@ -7,15 +7,16 @@ import type { Cevap, Puanli, Tur } from '../core/types';
 import { titresim } from '../platform/titresim';
 import { SoruGorseli } from '../ui/Gorsel';
 import { useOyun } from '../ui/Oyun';
+import { DAMLA, Salinan, useCerceve, useSahne, yer, yerlesim, Yuzey } from '../ui/Sahne';
 import { Simge } from '../ui/Simge';
 import { Halkalar, Su } from '../ui/Su';
 import { Bas, Dugme, Y } from '../ui/Temel';
-import { binlik, KAT, R, rakam, ZOR } from '../ui/tema';
+import { binlik, golge, KAT, R, rakam, ZOR } from '../ui/tema';
 
 type Faz = 'okuma' | 'cevap' | 'sonuc';
 export function TurEkrani({ tur, basCevap, bitti, cik }: { tur: Tur; basCevap: Cevap[]; bitti: (c: Cevap[]) => void; cik: (gorulen: number) => void }) {
-  const { azHareket, gunlukKaydet } = useOyun();
-  const ic = useSafeAreaInsets(), { height } = useWindowDimensions();
+  const { azHareket, gunlukKaydet, d: durumu } = useOyun(), sahne = useSahne(), cerceve = useCerceve();
+  const ic = useSafeAreaInsets(), { height, fontScale } = useWindowDimensions();
   const [cevaplar, setCevaplar] = useState<Cevap[]>(basCevap);
   const [i, setI] = useState(basCevap.length);
   const [faz, setFaz] = useState<Faz>('okuma');
@@ -80,11 +81,28 @@ export function TurEkrani({ tur, basCevap, bitti, cik }: { tur: Tur; basCevap: C
     return () => clearTimeout(t);
   }, [faz, ilerle, son, cikSor, tur]);
 
+  // Arena ışığı: seri uzadıkça lambalar açılır, doğruda havuz yeşil, yanlışta kırmızı parlar.
+  const sonDogru = faz === 'sonuc' ? !!son?.dogru : null;
+  useEffect(() => {
+    const sicak = Math.min(1, zincir / 5);
+    sahne({ tur_los: 1, tur_sicak: sicak, ...(sonDogru === null ? {} : sonDogru ? { tur_dogru: 1 } : { tur_yanlis: 1 }) }, sonDogru === null ? 600 : 260);
+  }, [sonDogru, zincir, sahne]);
+  const buyume = useSharedValue(1);
+  useEffect(() => {
+    if (azHareket) return;
+    if (sonDogru !== null) buyume.value = withSequence(withTiming(sonDogru ? 1.16 : 0.9, { duration: 130 }), withSpring(1, { damping: 9, stiffness: 160 }));
+    else if (faz === 'cevap' && sn > 0 && sn <= 3) buyume.value = withSequence(withTiming(1.08, { duration: 120 }), withTiming(1, { duration: 320 }));
+  }, [sonDogru, sn, faz, azHareket, buyume]);
+  const damlaStili = useAnimatedStyle(() => ({ transform: [{ scale: buyume.value }] }));
   const sarsinti = useAnimatedStyle(() => ({ transform: [{ translateX: sars.value }] }));
   if (!soru) return null;
   const kat = KAT[soru.k], sonFaz = faz === 'sonuc', dar = height < 700;
   const gorselli = soru.t === 'harita' || soru.t === 'bayrak';
   const uz = soru.s.length, punto = (uz > 125 ? 20 : uz > 85 ? 22 : uz > 50 ? 25 : 28) - (dar ? 3 : 0) - (gorselli ? 3 : 0);
+  // Önce seçenekler ve soru panosu payını alır, artan yer damlanındır; damla süreyi gösterir. Yer kalmazsa süre panoya geçer.
+  const altBosluk = Math.max(ic.bottom, 12), secBoy = dar ? 236 : height < 880 ? 264 : 288, bosluk = height - ic.top - 52 - altBosluk - 56 - 48 - secBoy - 230;
+  const yr = yerlesim(cerceve.w, cerceve.h), dm = yer('damla_amber', yr), damlaVar = bosluk >= 96 && !gorselli && fontScale <= 1.12 && !durumu.ayarlar.buyukYazi;
+  const dBoy = Math.min(dm.n.h, bosluk + 6), dOlcek = dBoy / dm.n.h, dUst = ic.top + 58 + (bosluk - dBoy) / 2;
   const siraTam = sira.length === ts.secenekler.length;
 
   const sirala = (x: string) => {
@@ -101,7 +119,7 @@ export function TurEkrani({ tur, basCevap, bitti, cik }: { tur: Tur; basCevap: C
   };
 
   return (
-    <View style={[st.kok, { paddingTop: ic.top + 8, paddingBottom: Math.max(ic.bottom, 12) }]}>
+    <View style={[st.kok, { paddingTop: ic.top + 8, paddingBottom: altBosluk }]}>
       <View style={st.ust}>
         <Bas etiket="Turdan çık" onPress={() => setCikSor(true)} style={st.yuvarlak}><Simge ad="kapat" boy={20} renk={R.soluk} kalin={2.4} /></Bas>
         <View style={st.adimlar} accessibilityLabel={`Soru ${i + 1} / ${tur.sorular.length}`}>
@@ -110,8 +128,20 @@ export function TurEkrani({ tur, basCevap, bitti, cik }: { tur: Tur; basCevap: C
             return <View key={j} style={[st.adim, { flex: j === tur.sorular.length - 1 && tur.sorular[j].carpan === 2 ? 2 : 1 }, j === i && !p && { backgroundColor: R.yazi }, p && { backgroundColor: p.dogru ? R.dogru : R.yanlis, height: p.dogru ? 10 : 4 }]} />;
           })}
         </View>
-        <Y b={22} f="ekstra" style={[rakam, { minWidth: 62, textAlign: 'right' }]} accessibilityLabel={`Puan ${toplam}`}>{binlik(toplam)}</Y>
+        <Y b={22} f="ekstra" style={[rakam, golge, { minWidth: 62, textAlign: 'right' }]} accessibilityLabel={`Puan ${toplam}`}>{binlik(toplam)}</Y>
       </View>
+
+      {damlaVar ? (
+        <>
+          <View style={{ position: 'absolute', left: dm.n.x, top: dUst - (dm.n.h - dBoy) / 2, width: dm.n.w, height: dm.n.h, pointerEvents: 'none', transform: [{ scale: dOlcek }] }}>
+            <Salinan faz={0} durgun={azHareket} genlik={3}><Animated.View style={[{ width: dm.n.w, height: dm.n.h, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: dm.n.h * 0.19 }, damlaStili]}>
+              <Image source={DAMLA[sonDogru === null ? 'amber' : sonDogru ? 'dogru' : 'yanlis']} style={{ position: 'absolute', left: dm.r.x - dm.n.x, top: dm.r.y - dm.n.y, width: dm.r.w, height: dm.r.h }} fadeDuration={0} />
+              {faz === 'cevap' ? <Y b={dm.n.w * 0.36} f="ekstra" r={R.koyu} style={rakam} maxFontSizeMultiplier={1} accessibilityLabel={`${sn} saniye`}>{sn}</Y> : sonDogru !== null ? <Simge ad={sonDogru ? 'tik' : 'kapat'} renk={R.koyu} boy={dm.n.w * 0.36} kalin={3.6} /> : null}
+            </Animated.View></Salinan>
+          </View>
+          <View style={{ height: bosluk, pointerEvents: 'none' }} />
+        </>
+      ) : null}
 
       <Animated.View style={[st.tank, sarsinti]} onLayout={(e) => setKap({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         <Su w={kap.w} h={kap.h} renk={sonFaz ? (son?.dogru ? R.dogruSu : R.yanlisZemin) : kat.su} seviye={seviye} durgun={azHareket} />
@@ -121,7 +151,7 @@ export function TurEkrani({ tur, basCevap, bitti, cik }: { tur: Tur; basCevap: C
           <Y b={15} f="yari" r="#FFFFFFD9">{ZOR[soru.z]}</Y>
           <View style={{ flex: 1 }} />
           {ts.carpan === 2 ? <View style={st.iki}><Y b={14} f="ekstra" r={R.koyu}>Final 2×</Y></View> : null}
-          {faz === 'cevap' ? <Y b={20} f="ekstra" style={rakam} accessibilityLabel={`${sn} saniye`}>{sn}</Y> : null}
+          {faz === 'cevap' && !damlaVar ? <Y b={20} f="ekstra" style={rakam} accessibilityLabel={`${sn} saniye`}>{sn}</Y> : null}
         </View>
         {sonFaz ? (
           <Animated.View key={'a' + i} entering={azHareket ? undefined : FadeIn.duration(180)} style={st.orta}>
@@ -142,7 +172,7 @@ export function TurEkrani({ tur, basCevap, bitti, cik }: { tur: Tur; basCevap: C
         {zincir >= 2 && !sonFaz ? <View style={st.seri}><Simge ad="damla" dolu renk={R.vurgu} boy={18} /><Y b={16} f="kalin">{zincir} seri</Y></View> : null}
       </Animated.View>
 
-      <View style={[st.secenekler, { minHeight: dar ? 236 : 288 }]}>
+      <View style={[st.secenekler, { height: secBoy }]}>
         {faz === 'okuma' ? null : ts.secenekler.map((x, j) => {
           const dogru = soru.t === 'sira' ? sonFaz && (soru.d as string[])[(secim as string[] | null)?.indexOf(x) ?? -1] === x : x === soru.d;
           const secildi = soru.t === 'sira' ? sira.includes(x) : secim === x, elendi = elenen.includes(x);
@@ -153,6 +183,7 @@ export function TurEkrani({ tur, basCevap, bitti, cik }: { tur: Tur; basCevap: C
               <Bas kimlik={`secenek-${j}`} kapali={sonFaz || elendi} secili={secildi} style={[st.secenek, stDurum[durum], elendi && { opacity: 0.18 }]}
                 etiket={`${x}${sonFaz && durum === 'dogru' ? ', doğru' : durum === 'yanlis' ? ', yanlış' : ''}${no ? `, ${no}. sıra` : ''}`}
                 onPress={(e) => { if (soru.t === 'sira') { sirala(x); return; } setHalka((h) => ({ an: h.an + 1, ...e })); cevapla(x); }}>
+                {durum === 'bos' || durum === 'secili' || durum === 'sonuk' ? <Yuzey tur="ceviz" op={durum === 'sonuk' ? 0.55 : 1} /> : null}
                 {sonFaz && secildi && soru.t !== 'sira' && !azHareket ? <Halkalar an={halka.an} x={halka.x} y={halka.y} renk={dogru ? R.dogru : R.yanlis} /> : null}
                 {soru.t === 'sira' ? <View style={[st.no, no > 0 && { backgroundColor: sonFaz ? (dogru ? R.dogru : R.yanlis) : R.vurgu }]}><Y b={17} f="ekstra" r={R.koyu}>{no || ''}</Y></View> : null}
                 <Y b={x.length > 34 ? 17 : 20} f="yari" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flex: 1, textAlign: soru.t === 'sira' ? 'left' : 'center' }} r={durum === 'sonuk' ? R.soluk : R.yazi}>{x}</Y>
@@ -183,22 +214,22 @@ export function TurEkrani({ tur, basCevap, bitti, cik }: { tur: Tur; basCevap: C
   );
 }
 const stDurum = StyleSheet.create({
-  bos: {}, secili: { borderColor: R.vurgu, backgroundColor: R.yuzey2 }, dogru: { borderColor: R.dogru, backgroundColor: R.dogruZemin },
-  yanlis: { borderColor: R.yanlis, backgroundColor: R.yanlisZemin, borderStyle: 'dashed' }, sonuk: { backgroundColor: R.zemin2 },
+  bos: {}, secili: { borderColor: R.vurgu, borderWidth: 3 }, dogru: { borderColor: R.dogru, backgroundColor: R.dogruZemin },
+  yanlis: { borderColor: R.yanlis, backgroundColor: R.yanlisZemin, borderStyle: 'dashed' }, sonuk: { borderColor: '#4A3B28' },
 });
 const st = StyleSheet.create({
-  kok: { flex: 1, backgroundColor: R.zemin, paddingHorizontal: 16, gap: 12 },
+  kok: { flex: 1, paddingHorizontal: 16, gap: 12 },
   ust: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
-  yuvarlak: { width: 44, height: 44, borderRadius: 22, backgroundColor: R.yuzey, alignItems: 'center', justifyContent: 'center' },
-  adimlar: { flex: 1, flexDirection: 'row', gap: 4, alignItems: 'center', height: 12 }, adim: { height: 6, borderRadius: 5, backgroundColor: R.yuzey2 },
-  tank: { flex: 1, borderRadius: 32, backgroundColor: R.zemin2, overflow: 'hidden', padding: 18 },
+  yuvarlak: { width: 44, height: 44, borderRadius: 22, backgroundColor: R.yuzey, borderWidth: 1, borderColor: R.cam, alignItems: 'center', justifyContent: 'center' },
+  adimlar: { flex: 1, flexDirection: 'row', gap: 4, alignItems: 'center', height: 12 }, adim: { height: 6, borderRadius: 5, backgroundColor: '#5A5F78E6' },
+  tank: { flex: 1, borderRadius: 26, backgroundColor: R.zemin2, borderWidth: 1.5, borderColor: '#FFD9A055', overflow: 'hidden', padding: 16 },
   kunye: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 28 }, iki: { backgroundColor: R.vurgu, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3 },
   orta: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 6 },
   seri: { flexDirection: 'row', gap: 5, alignItems: 'center', alignSelf: 'center', backgroundColor: '#080C25B3', borderRadius: 14, paddingLeft: 8, paddingRight: 12, paddingVertical: 5 },
-  secenekler: { gap: 9, flexShrink: 0, flexBasis: '37%' },
-  secenek: { flex: 1, borderRadius: 20, backgroundColor: R.yuzey, borderWidth: 2, borderColor: R.cizgi, borderBottomWidth: 4, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden' },
+  secenekler: { gap: 9 },
+  secenek: { flex: 1, borderRadius: 18, backgroundColor: R.yuzey, borderWidth: 1.5, borderColor: R.cizgi, borderBottomWidth: 4, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden' },
   no: { width: 30, height: 30, borderRadius: 15, backgroundColor: R.cizgi, alignItems: 'center', justifyContent: 'center' }, isaret: { position: 'absolute', right: 14 },
   alt: { flexDirection: 'row' },
   perde: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#050818CC', justifyContent: 'flex-end', padding: 16, paddingBottom: 32 },
-  kutu: { backgroundColor: R.yuzey, borderRadius: 28, padding: 22 },
+  kutu: { backgroundColor: '#141A2E', borderWidth: 1, borderColor: R.cizgi, borderRadius: 28, padding: 22 },
 });

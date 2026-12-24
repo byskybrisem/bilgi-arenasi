@@ -1,9 +1,9 @@
 import { Platform, type TextStyle } from 'react-native';
 import type { Kategori, Zorluk } from '../core/types';
 export const R = {
-  zemin: '#0B1030', derin: '#080C25', zemin2: "#141C4B", yuzey: '#1B2459', yuzey2: '#253073', cizgi: '#35428F',
-  yazi: '#F5F6FF', soluk: '#B3BCEB', vurgu: '#FFB14A', vurguGolge: '#C9761A', koyu: '#1B1030',
-  dogru: '#46E0B5', dogruZemin: '#0F3F4A', yanlis: '#FF86A8', yanlisZemin: '#4A1C48', dogruSu: '#0C7A68',
+  zemin: '#070A16', derin: '#05070F', /** Koyu cam pano: arkadaki sahne belli belirsiz görünür, yazı hep okunur */ zemin2: '#0A0E1DE0', yuzey: '#161B2EE8', yuzey2: '#2B3046F2', cizgi: '#8D6D42', cam: '#FFD9A033',
+  yazi: '#FFFaF2', soluk: '#CDD0DF', vurgu: '#FFB84F', vurguGolge: '#8A5312', koyu: '#201208',
+  dogru: '#4FE8BC', dogruZemin: '#0D3B36F2', yanlis: '#FF8FA8', yanlisZemin: '#471626F2', dogruSu: '#0C7A68',
 };
 export const F = { orta: 'Gabarito_500Medium', yari: 'Gabarito_600SemiBold', kalin: 'Gabarito_700Bold', ekstra: 'Gabarito_800ExtraBold' };
 export const KAT: Record<Kategori, { ad: string; kisa: string; renk: string; /** Su dolgusu: üstünde beyaz yazı en az 4,5:1 */ su: string }> = {
@@ -17,5 +17,7 @@ export const KAT: Record<Kategori, { ad: string; kisa: string; renk: string; /**
 };
 export const ZOR: Record<Zorluk, string> = { 1: 'Kolay', 2: 'Orta', 3: 'Zor' };
 export const rakam: TextStyle = { fontVariant: ['tabular-nums'] };
+/** Doğrudan sahnenin üstünde duran yazılar için */
+export const golge: TextStyle = { textShadowColor: '#000000E6', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8 };
 export const binlik = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 export const web = Platform.OS === 'web';

@@ -2,6 +2,7 @@ import React, { createContext, useContext } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { F, R } from './tema';
+import { Yuzey } from './Sahne';
 import { Simge } from './Simge';
 
 export const YaziOlcegi = createContext(1);
@@ -37,6 +38,7 @@ export function Dugme({ ad, onPress, tur = 'ana', simge, style, kapali, ipucu }:
   return (
     <Bas onPress={onPress} etiket={ad} ipucu={ipucu} kapali={kapali}
       style={[st.dugme, tur === 'ana' ? st.ana : tur === 'ikinci' ? st.ikinci : st.sade, kapali && { opacity: 0.45 }, style]}>
+      {tur === 'sade' ? null : <Yuzey tur={tur === 'ana' ? 'pirinc' : 'ceviz'} />}
       {simge ? <Simge ad={simge} renk={renk} boy={22} kalin={2.3} /> : null}
       <Y b={18} f="kalin" r={renk} numberOfLines={1} adjustsFontSizeToFit>{ad}</Y>
     </Bas>
@@ -49,6 +51,7 @@ export function Parca<T extends string | number>({ secenek, deger, sec, etiket }
         const s = o.v === deger;
         return (
           <Bas key={String(o.v)} rol="radio" secili={s} etiket={o.ad} onPress={() => sec(o.v)} style={[st.parcaIc, s && st.parcaSecili]}>
+            {s ? <Yuzey tur="pirinc" /> : null}
             <Y b={15} f={s ? 'kalin' : 'yari'} r={s ? R.koyu : R.soluk} numberOfLines={1} adjustsFontSizeToFit>{o.ad}</Y>
           </Bas>
         );
@@ -57,10 +60,10 @@ export function Parca<T extends string | number>({ secenek, deger, sec, etiket }
   );
 }
 const st = StyleSheet.create({
-  dugme: { minHeight: 56, borderRadius: 20, paddingHorizontal: 20, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' },
-  ana: { backgroundColor: R.vurgu, borderBottomWidth: 4, borderBottomColor: R.vurguGolge },
-  ikinci: { backgroundColor: R.yuzey2 }, sade: { backgroundColor: 'transparent' },
-  parca: { flexDirection: 'row', backgroundColor: R.derin, borderRadius: 18, padding: 4 },
-  parcaIc: { flex: 1, minHeight: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  parcaSecili: { backgroundColor: R.yazi },
+  dugme: { minHeight: 56, borderRadius: 18, overflow: 'hidden', paddingHorizontal: 20, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' },
+  ana: { backgroundColor: R.vurgu, borderWidth: 1, borderColor: '#FFE3AE', borderBottomWidth: 4, borderBottomColor: R.vurguGolge },
+  ikinci: { backgroundColor: R.yuzey2, borderWidth: 1.5, borderColor: R.cizgi, borderBottomWidth: 4, borderBottomColor: '#3A2A16' }, sade: { backgroundColor: 'transparent' },
+  parca: { flexDirection: 'row', backgroundColor: '#05070FD9', borderRadius: 18, padding: 4, borderWidth: 1, borderColor: R.cam },
+  parcaIc: { flex: 1, minHeight: 44, borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  parcaSecili: { backgroundColor: R.vurgu },
 });

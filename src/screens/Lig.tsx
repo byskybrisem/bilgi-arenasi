@@ -6,9 +6,10 @@ import { KATEGORILER, type Kategori } from '../core/types';
 import { gunBitimi, haftaBitimi, kalanYazi } from '../core/zaman';
 import { gameCenter, type GcKayit } from '../platform/gamecenter';
 import { useOyun } from '../ui/Oyun';
+import { useCerceve } from '../ui/Sahne';
 import { Simge } from '../ui/Simge';
 import { Bas, Dugme, Parca, Y } from '../ui/Temel';
-import { binlik, KAT, R, rakam } from '../ui/tema';
+import { binlik, golge, KAT, R, rakam } from '../ui/tema';
 
 type Sekme = 'gunluk' | 'haftalik' | 'tum' | 'kategori';
 const KURAL: Record<Sekme, string> = {
@@ -18,7 +19,7 @@ const KURAL: Record<Sekme, string> = {
   kategori: `Bu hafta o kategorideki en iyi ${KATEGORI_TUR} turunun toplamı.`,
 };
 export function LigEkrani() {
-  const { d, gc, gcHata, bekleyen, gcYenile } = useOyun(), ic = useSafeAreaInsets();
+  const { d, gc, gcHata, bekleyen, gcYenile } = useOyun(), ic = useSafeAreaInsets(), { h: yuk } = useCerceve();
   const [s, setS] = useState<Sekme>('haftalik'), [k, setK] = useState<Kategori>('genel'), [arkadas, setA] = useState(false);
   const [veri, setVeri] = useState<{ total: number; entries: GcKayit[]; own?: GcKayit } | null>(null), [hata, setHata] = useState<string>(), [yenile, setY] = useState(0);
   const lig: LigTuru = s === 'kategori' ? `k-${k}` : s, simdi = Date.now(), puan = ligPuani(d.sonuclar, lig, simdi);
@@ -31,7 +32,7 @@ export function LigEkrani() {
   const biter = s === 'tum' ? null : s === 'gunluk' ? gunBitimi(simdi) : haftaBitimi(simdi);
   return (
     <ScrollView contentContainerStyle={{ paddingTop: ic.top + 14, paddingHorizontal: 16, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
-      <Y b={31} f="ekstra" accessibilityRole="header" style={{ marginBottom: 14 }}>Sıralama</Y>
+      <Y b={31} f="ekstra" accessibilityRole="header" style={[golge, { marginBottom: yuk >= 800 ? yuk * 0.3 : 14 }]}>Sıralama</Y>
       <Parca etiket="Lig" deger={s} sec={setS} secenek={[{ v: 'gunluk', ad: 'Bugün' }, { v: 'haftalik', ad: 'Hafta' }, { v: 'tum', ad: 'Hep' }, { v: 'kategori', ad: 'Kategori' }]} />
       {s === 'kategori' ? (
         <View style={st.katlar} accessibilityRole="radiogroup">{KATEGORILER.map((x) => (
@@ -46,7 +47,7 @@ export function LigEkrani() {
         {biter ? <View style={st.kalan}><Simge ad="saat" boy={18} renk={R.soluk} /><Y b={15} r={R.soluk}>{s === 'gunluk' ? 'Gece 00.00’da' : 'Pazartesi 00.00’da'} sıfırlanır (TSİ). Kalan {kalanYazi(biter - simdi)}</Y></View> : null}
       </View>
 
-      <Y b={22} f="kalin" style={{ marginTop: 24, marginBottom: 8 }}>Dünya sıralaması</Y>
+      <Y b={22} f="kalin" style={[golge, { marginTop: 22, marginBottom: 8 }]}>Dünya sıralaması</Y>
       {gc === 'yok' ? (
         <View style={st.kutu}><Y b={17} f="yari">Burada dünya sıralaması yok</Y>
           <Y b={16} r={R.soluk} style={{ marginTop: 6 }}>Gerçek sıralama Apple Game Center ile yalnız iPhone uygulamasında çalışır. Bu deneme sürümünde sahte oyuncu göstermiyoruz, puanların bu cihazda durur.</Y></View>
@@ -71,12 +72,12 @@ export function LigEkrani() {
           <Y b={14} r={R.soluk} style={{ marginTop: 12 }}>Eşit puan aynı sırayı paylaşır; önce ulaşan üstte görünür.</Y>
         </View>
       )}
-      {gc !== 'yok' && gc !== 'bagsiz' && bekleyen > 0 ? <Y b={15} r={R.soluk} style={{ marginTop: 12 }}>{bekleyen} lig puanı gönderilmeyi bekliyor{gcHata ? ', bağlantı gelince yeniden denenecek' : ''}.</Y> : null}
+      {gc !== 'yok' && gc !== 'bagsiz' && bekleyen > 0 ? <Y b={15} r={R.yazi} style={[golge, { marginTop: 12 }]}>{bekleyen} lig puanı gönderilmeyi bekliyor{gcHata ? ', bağlantı gelince yeniden denenecek' : ''}.</Y> : null}
     </ScrollView>
   );
 }
 const st = StyleSheet.create({
   katlar: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 }, kat: { width: 46, height: 46, borderRadius: 16, backgroundColor: R.yuzey, alignItems: 'center', justifyContent: 'center' },
-  yerel: { marginTop: 14, backgroundColor: R.zemin2, borderRadius: 28, padding: 18 }, kalan: { flexDirection: 'row', gap: 6, alignItems: 'center', marginTop: 10 },
-  kutu: { backgroundColor: R.zemin2, borderRadius: 28, padding: 18 }, satir: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 8, borderRadius: 14 }, ben: { backgroundColor: R.yuzey2 },
+  yerel: { marginTop: 12, backgroundColor: R.zemin2, borderWidth: 1.5, borderColor: '#FFD9A055', borderRadius: 26, padding: 18 }, kalan: { flexDirection: 'row', gap: 6, alignItems: 'center', marginTop: 10 },
+  kutu: { borderWidth: 1, borderColor: R.cam, backgroundColor: R.zemin2, borderRadius: 26, padding: 18 }, satir: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 8, borderRadius: 14 }, ben: { backgroundColor: R.yuzey2 },
 });

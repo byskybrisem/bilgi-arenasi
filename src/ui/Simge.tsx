@@ -29,7 +29,7 @@ export type SimgeAdi = keyof typeof YOL | string;
 export const Simge = React.memo(function Simge({ ad, boy = 24, renk = '#fff', dolu, kalin = 1.9 }: { ad: SimgeAdi; boy?: number; renk?: string; dolu?: boolean; kalin?: number }) {
   const p = { stroke: renk, strokeWidth: kalin, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: dolu ? renk : 'none' };
   return (
-    <Svg width={boy} height={boy} viewBox="0 0 24 24">
+    <Svg width={boy} height={boy} viewBox="0 0 24 24" style={{ position: 'relative' }}>
       {ad === 'cografya' || ad === 'saat' ? <Circle cx={12} cy={12} r={8.500} {...p} fill="none" /> : null}
       {ad === 'ben' ? <Circle cx={12} cy={8} r={4} {...p} /> : null}
       {ad === 'ayar' ? <><Circle cx={15} cy={7.500} r={2} {...p} /><Circle cx={9} cy={16.500} r={2} {...p} /></> : null}

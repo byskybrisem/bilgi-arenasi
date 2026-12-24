@@ -17,6 +17,7 @@ import { LigEkrani } from './src/screens/Lig';
 import { SonucEkrani } from './src/screens/Sonuc';
 import { TurEkrani } from './src/screens/Tur';
 import { OyunSaglayici, useOyun } from './src/ui/Oyun';
+import { SahneSaglayici, useSahne } from './src/ui/Sahne';
 import { Simge } from './src/ui/Simge';
 import { Bas, Y, YaziOlcegi } from './src/ui/Temel';
 import { R } from './src/ui/tema';
@@ -26,9 +27,14 @@ type Ekran = { ad: 'sekme' } | { ad: 'tur'; tur: Tur; bas: Cevap[] } | { ad: 'so
 const SEKME = [['oyna', 'Oyna'], ['lig', 'Sıralama'], ['ben', 'Ben']] as const;
 
 function Kabuk() {
-  const o = useOyun(), ic = useSafeAreaInsets();
+  const o = useOyun();
+  return <SahneSaglayici durgun={o.azHareket}><Ekranlar /></SahneSaglayici>;
+}
+function Ekranlar() {
+  const o = useOyun(), ic = useSafeAreaInsets(), sahne = useSahne();
   const [sekme, setSekme] = useState<(typeof SEKME)[number][0]>('oyna'), [e, setE] = useState<Ekran>({ ad: 'sekme' });
   useEffect(() => { if (o.hazir) SplashScreen.hideAsync().catch(() => {}); }, [o.hazir]);
+  useEffect(() => { if (e.ad === 'sekme') sahne({ [sekme === 'oyna' ? 'ana' : sekme]: 1 }); }, [e.ad, sekme, sahne]);
   const bitir = useCallback((tur: Tur, cevaplar: Cevap[]) => setE({ ad: 'sonuc', tur, cevaplar, ozet: o.bitir(tur, cevaplar) }), [o]);
   const oyna = useCallback((mod: Mod) => {
     titresim.dokun();
@@ -69,5 +75,5 @@ export default function App() {
 }
 const st = StyleSheet.create({
   cerceve: { flex: 1, backgroundColor: R.zemin, width: '100%', maxWidth: 520, alignSelf: 'center', overflow: 'hidden' },
-  cubuk: { flexDirection: 'row', backgroundColor: '#141C4F', borderTopWidth: 1, borderTopColor: '#26307A', paddingTop: 8 }, sekme: { flex: 1, alignItems: 'center', gap: 2, minHeight: 48, justifyContent: 'center' },
+  cubuk: { flexDirection: 'row', backgroundColor: '#070A16EB', borderTopWidth: 1, borderTopColor: '#8D6D4288', paddingTop: 8 }, sekme: { flex: 1, alignItems: 'center', gap: 2, minHeight: 48, justifyContent: 'center' },
 });
