@@ -1,30 +1,47 @@
+# Test makinesi yavaş olduğu için turu oyunun kendi "Rahat süre" ayarıyla (25 sn) oynar.
+# Cevap dokunuşu işlemezse sorular süreye düşer; sondaki süre sayacı bunu yakalar ve testi düşürür.
 appId: com.lvstedy.sipbil
 ---
 - launchApp: { clearState: true }
 - extendedWaitUntil: { visible: { text: "Karışık tur oyna" }, timeout: 60000 }
 - takeScreenshot: ana
+- evalScript: ${output.sure = 0; output.cevap = 0}
+- tapOn: "Ben"
+- scrollUntilVisible: { element: "Rahat süre.*", direction: DOWN, centerElement: true, timeout: 60000 }
+- tapOn: "Rahat süre.*"
+- tapOn: "Oyna"
 - tapOn: { text: "Karışık tur oyna", waitToSettleTimeoutMs: 300 }
 - extendedWaitUntil: { visible: { id: "secenek-0" }, timeout: 15000 }
-- takeScreenshot: soru
 - repeat:
-    times: 45
+    times: 60
     while: { notVisible: "Tekrar oyna" }
     commands:
       - runFlow:
           when: { visible: "Yarıla.*" }
-          commands: [ { tapOn: { id: "secenek-0", optional: true, waitToSettleTimeoutMs: 200 } } ]
+          commands:
+            - tapOn: { id: "secenek-0", optional: true, waitToSettleTimeoutMs: 200 }
+            - takeScreenshot: cevap
       - runFlow:
           when: { visible: "Sıralamayı onayla" }
           commands:
             - tapOn: { id: "secenek-0", optional: true, waitToSettleTimeoutMs: 200 }
             - tapOn: { id: "secenek-1", optional: true, waitToSettleTimeoutMs: 200 }
             - tapOn: { id: "secenek-2", optional: true, waitToSettleTimeoutMs: 200 }
+            - tapOn: { id: "secenek-3", optional: true, waitToSettleTimeoutMs: 200 }
             - tapOn: { text: "Sıralamayı onayla", optional: true, waitToSettleTimeoutMs: 200 }
+      - runFlow:
+          when: { visible: "Süre doldu" }
+          commands: [ { evalScript: "${output.sure = output.sure + 1}" } ]
+      - runFlow:
+          when: { visible: "Olmadı" }
+          commands: [ { evalScript: "${output.cevap = output.cevap + 1}" }, { takeScreenshot: yanlis } ]
       - runFlow:
           when: { visible: "Devam|Sonucu gör" }
           commands: [ { tapOn: { text: "Devam|Sonucu gör", optional: true, waitToSettleTimeoutMs: 200 } } ]
 - assertVisible: "Tekrar oyna"
 - takeScreenshot: sonuc
+- evalScript: ${console.log('sureye dusen ' + output.sure + ', yanlis cevap ' + output.cevap)}
+- assertTrue: ${output.sure <= 2}
 - tapOn: "Ana ekran"
 - tapOn: "Sıralama"
 - takeScreenshot: siralama
