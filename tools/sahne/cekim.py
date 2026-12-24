@@ -47,5 +47,9 @@ elif ad == 'lig':
     cek(CI + 'lig.exr', W_, H_, n)
 elif ad == 'ben':
     kamera((-3.4, -4.6, 3.9), (4.2, 7.4, 3.2), 56, .5, 12.5); SuO.scale.z = .5; ayar(.75, .9); cek(CI + 'ben.exr', W_, H_, n)
+elif ad == 'ikon':  # kare uygulama simgesi: havuzun üstünde kehribar damla
+    W_ = H_ = int(1100 * p); S.render.resolution_x = S.render.resolution_y = W_
+    kamera((0, -5.6, 5.2), (0, 0, .62), 40); ayar(.6, 1.2, 1.4); hero = damla('d', 1.3, (0, 0, .62), cam('kehribar', (1, .62, .2)), isikli('ic', (1, .46, .1), 12)); hp = isik('hero', 'POINT', (0, 0, .8), (1, .55, .2), 160, shadow_soft_size=.5); hp.visible_camera = hp.visible_glossy = hp.visible_transmission = False
+    cek(CI + 'ikon.exr', W_, H_, n)
 if bilgi: json.dump(bilgi, open(CI + ad + '.json', 'w'))
 print('TAMAM', ad, round(time.time() - t0))

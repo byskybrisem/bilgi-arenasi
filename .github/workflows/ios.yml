@@ -19,9 +19,9 @@ jobs:
       - run: npm run sir
       - run: npm run tip
       - run: npm test
-  ios:
+  simulator:
     runs-on: macos-26
-    timeout-minutes: 70
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -48,13 +48,8 @@ jobs:
         timeout-minutes: 20
         env: { MAESTRO_CLI_NO_ANALYTICS: 1, MAESTRO_DRIVER_STARTUP_TIMEOUT: 240000 }
         run: |
-          curl -fsSL https://get.maestro.dev | bash > /dev/null; export PATH="$PATH:$HOME/.maestro/bin"
+          java -version 2>&1 | head -1; curl -fsSL https://get.maestro.dev -o /tmp/kur.sh; bash /tmp/kur.sh 2>&1 | tail -5; export PATH="$PATH:$HOME/.maestro/bin"; maestro --version
           (cd kanit && maestro --device $UDID test --format junit --output maestro.xml ../tests/maestro/akis.yaml)
-      - name: Cihaz için imzasız arşiv
-        if: always()
-        run: |
-          xcodebuild -workspace "ios/$SEMA.xcworkspace" -scheme "$SEMA" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -archivePath cihaz.xcarchive -derivedDataPath build-cihaz archive CODE_SIGNING_ALLOWED=NO > cihaz.log 2>&1 || (grep -B2 -A12 "error:" cihaz.log | head -80; exit 1)
-          mkdir -p Payload kanit && cp -R cihaz.xcarchive/Products/Applications/*.app Payload/ && zip -qry kanit/Sipbil-imzasiz.ipa Payload && ls -la kanit
       - name: Görüntüleri günlüğe küçültülmüş yaz
         if: always()
         run: |
@@ -62,3 +57,22 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: kanit, path: "kanit/", retention-days: 14 }
+  cihaz:
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx expo prebuild -p ios --no-install
+      - run: cd ios && pod install
+      - name: iPhone için imzasız IPA
+        timeout-minutes: 38
+        run: |
+          SEMA=$(ls ios | grep xcworkspace | sed 's/.xcworkspace//')
+          xcodebuild -workspace "ios/$SEMA.xcworkspace" -scheme "$SEMA" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build-cihaz build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO < /dev/null > cihaz.log 2>&1 || (grep -B2 -A12 "error:" cihaz.log | head -80; tail -5 cihaz.log; exit 1)
+          mkdir -p Payload kanit && cp -R build-cihaz/Build/Products/Release-iphoneos/*.app Payload/ && zip -qry kanit/Sipbil-imzasiz.ipa Payload
+          ls -la kanit; lipo -info Payload/*.app/$SEMA; /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' -c 'Print :CFBundleShortVersionString' -c 'Print :MinimumOSVersion' Payload/*.app/Info.plist; shasum -a 256 kanit/*.ipa
+      - uses: actions/upload-artifact@v4
+        with: { name: imzasiz-ipa, path: "kanit/", retention-days: 30 }
