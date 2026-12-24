@@ -1,0 +1,41 @@
+name: iOS
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+concurrency: { group: ios-${{ github.ref }}, cancel-in-progress: true }
+permissions: { contents: read }
+# İmza anahtarı, App Store Connect erişimi ve gizli değişken KULLANMAZ. Mağazaya hiçbir şey yüklemez.
+jobs:
+  cekirdek:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run sir
+      - run: npm run tip
+      - run: npm test
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx expo prebuild -p ios --no-install
+      - run: cd ios && pod install
+      - name: Simülatör için derle (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          SEMA=$(ls ios | grep xcworkspace | sed 's/.xcworkspace//')
+          echo "SEMA=$SEMA" >> $GITHUB_ENV
+          xcodebuild -workspace "ios/$SEMA.xcworkspace" -scheme "$SEMA" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO | tee xcodebuild.log | grep -E "error:|warning: .*GameCenter|BUILD|GameCenterModule" || (grep -B2 -A12 "error:" xcodebuild.log | head -80; exit 1)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: gunluk, path: xcodebuild.log, retention-days: 5 }
+      - uses: actions/upload-artifact@v4
+        with: { name: simulator-app, path: build/Build/Products/Release-iphonesimulator/*.app, retention-days: 5 }

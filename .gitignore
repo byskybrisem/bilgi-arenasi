@@ -1,0 +1,21 @@
+node_modules/
+.expo/
+dist/
+/ios
+/android
+*.log
+.DS_Store
+.env*
+*.p8
+*.p12
+*.mobileprovision
+*.cer
+*.key
+*.pem
+# Tam soru bankası herkese açık depoda durmaz; depoda yalnız örnek banka vardır.
+content/sorular/
+content/kanit/
+content/paket/
+content/cikarilan.txt
+content/banka.tr.json
+content/rapor.json

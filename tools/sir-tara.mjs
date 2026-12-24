@@ -1,0 +1,9 @@
+// Push öncesi sır ve kişisel bilgi taraması: çalışma ağacı + tüm git geçmişi. Bulgu varsa çıkış kodu 1. Değeri yazmaz.
+import { execFileSync as x } from 'node:child_process';
+const git = (...a) => x('git', a, { maxBuffer: 1 << 28 }).toString('latin1');
+const kural = { 'özel anahtar': /-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'GitHub token': /\bgh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}/, 'AWS': /\bAKIA[0-9A-Z]{16}\b/, 'Google API': /\bAIza[0-9A-Za-z_-]{35}\b/, 'Slack': /\bxox[abpr]-[0-9A-Za-z-]{10,}/, 'JWT': /\beyJ[A-Za-z0-9_-]{15,}\.eyJ[A-Za-z0-9_-]{15,}\./, 'sk- anahtarı': /\bsk-[A-Za-z0-9_-]{24,}/, 'atanmış sır': /(?:password|passwd|secret|api[_-]?key|token)\s*[:=]\s*['"][A-Za-z0-9+/_-]{16,}['"]/i, 'Expo token': /EXPO_TOKEN\s*=\s*\S{10,}/, 'e-posta': /[A-Za-z0-9._%+-]+@(?!users\.noreply\.github\.com|anthropic\.com|expo\b|2x|3x|types\b)[A-Za-z0-9-]+\.(?:com|net|org|tr|io)\b/, 'ev dizini': /\/home\/user\/|\/Users\/(?!runner)[a-z]/ };
+const ad = /\.(p8|p12|mobileprovision|cer|pem|key|env)$|(^|\/)\.env/; let n = 0; const gor = new Set();
+const bak = (yer, m) => { for (const [k, r] of Object.entries(kural)) if (r.test(m) && !/package-lock\.json|sir-tara\.mjs/.test(yer) && !gor.has(yer + k)) { gor.add(yer + k); console.log('BULGU', k, yer); n++; } };
+for (const l of git('rev-list', '--objects', '--all').split('\n').filter(Boolean)) { const [h, ...p] = l.split(' '), f = p.join(' '); if (!f) continue; if (ad.test(f)) { console.log('BULGU dosya adı', f); n++; } if (git('cat-file', '-t', h).trim() === 'blob') bak(f, git('cat-file', 'blob', h)); }
+const yz = new Set(git('log', '--all', '--format=%an <%ae>%n%cn <%ce>').split('\n').filter(Boolean)); console.log('yazarlar:', [...yz].join(', ')); [...yz].forEach((y) => { if (!/noreply/.test(y)) { console.log('BULGU yazar', y); n++; } });
+console.log(n ? n + ' bulgu' : 'temiz'); process.exit(n ? 1 : 0);
