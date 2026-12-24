@@ -23,12 +23,15 @@ export interface Durum {
   /** Görülen en ileri saat; telefon saati geri alınırsa sıralama durur. */
   enIleriSaat: number;
   ayarlar: Ayarlar;
+  /** Oyuncu Game Center'a bir kez bağlandıysa sonraki açılışlarda kendiliğinden bağlanır. */
+  gcAcik: boolean;
 }
 export const bosDurum = (): Durum => ({
   sema: SEMA, sonuclar: [], gorulme: {}, yanlis: {}, favori: [], kategori: {},
   toplam: { tur: 0, soru: 0, dogru: 0, ms: 0, enUzunSeri: 0 }, rekor: {}, rozet: {},
   gunlukAktif: null, gunlukGunler: [], defter: {}, enIleriSaat: 0,
   ayarlar: { titresim: true, rahatSure: false, azHareket: false, buyukYazi: false },
+  gcAcik: false,
 });
 export const modAnahtari = (m: Mod) =>
   m.tur === 'kategori' ? `k-${m.k}` : m.tur === 'zorluk' ? `z${m.z}${m.k ? '-' + m.k : ''}` : m.tur;

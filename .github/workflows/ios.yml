@@ -19,25 +19,46 @@ jobs:
       - run: npm run sir
       - run: npm run tip
       - run: npm test
-  simulator:
-    runs-on: macos-latest
-    timeout-minutes: 60
+  ios:
+    strategy:
+      fail-fast: false
+      matrix: { makine: [macos-26, macos-15, macos-15-intel] }
+    runs-on: ${{ matrix.makine }}
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
+      - name: En yeni Xcode 26
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version; xcrun simctl list runtimes | tail -5
       - run: npm ci
       - run: npx expo prebuild -p ios --no-install
       - run: cd ios && pod install
       - name: Simülatör için derle (Release)
         run: |
           set -o pipefail
-          xcodebuild -version
-          SEMA=$(ls ios | grep xcworkspace | sed 's/.xcworkspace//')
-          echo "SEMA=$SEMA" >> $GITHUB_ENV
-          xcodebuild -workspace "ios/$SEMA.xcworkspace" -scheme "$SEMA" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO | tee xcodebuild.log | grep -E "error:|warning: .*GameCenter|BUILD|GameCenterModule" || (grep -B2 -A12 "error:" xcodebuild.log | head -80; exit 1)
+          SEMA=$(ls ios | grep xcworkspace | sed 's/.xcworkspace//'); echo "SEMA=$SEMA" >> $GITHUB_ENV
+          xcodebuild -workspace "ios/$SEMA.xcworkspace" -scheme "$SEMA" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=$(uname -m) ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO > simulator.log 2>&1 || (grep -B2 -A12 "error:" simulator.log | head -120; exit 1)
+          grep -E "GameCenterModule|BUILD" simulator.log | tail -4
+      - name: Simülatörde aç
+        run: |
+          APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app); mkdir -p kanit
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=[x for v in json.load(sys.stdin)['devices'].values() for x in v];print(next((x for n in ('iPhone 17 Pro Max','iPhone 16 Pro Max','iPhone 17','iPhone 16') for x in d if x['name']==n))['udid'])")
+          echo "UDID=$UDID" >> $GITHUB_ENV
+          xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID -b; xcrun simctl install $UDID "$APP"
+          xcrun simctl launch $UDID com.lvstedy.sipbil; sleep 20; xcrun simctl io $UDID screenshot kanit/acilis.png
+          xcrun simctl spawn $UDID launchctl list | grep com.lvstedy.sipbil
+      - name: Arayüz testi (Maestro)
+        env: { MAESTRO_CLI_NO_ANALYTICS: 1 }
+        run: |
+          curl -fsSL https://get.maestro.dev | bash; export PATH="$PATH:$HOME/.maestro/bin"
+          (cd kanit && maestro --device $UDID test --format junit --output maestro.xml ../tests/maestro/akis.yaml)
+      - name: Cihaz için imzasız arşiv
+        if: always()
+        run: |
+          xcodebuild -workspace "ios/$SEMA.xcworkspace" -scheme "$SEMA" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -archivePath cihaz.xcarchive -derivedDataPath build-cihaz archive CODE_SIGNING_ALLOWED=NO > cihaz.log 2>&1 || (grep -B2 -A12 "error:" cihaz.log | head -80; exit 1)
+          mkdir -p Payload && cp -R cihaz.xcarchive/Products/Applications/*.app Payload/ && zip -qry kanit/Sipbil-imzasiz.ipa Payload && ls -la kanit
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: gunluk, path: xcodebuild.log, retention-days: 5 }
-      - uses: actions/upload-artifact@v4
-        with: { name: simulator-app, path: build/Build/Products/Release-iphonesimulator/*.app, retention-days: 5 }
+        with: { name: "kanit-${{ matrix.makine }}", path: "kanit/", retention-days: 14 }

@@ -50,6 +50,10 @@ export function LigEkrani() {
       {gc === 'yok' ? (
         <View style={st.kutu}><Y b={17} f="yari">Burada dünya sıralaması yok</Y>
           <Y b={16} r={R.soluk} style={{ marginTop: 6 }}>Gerçek sıralama Apple Game Center ile yalnız iPhone uygulamasında çalışır. Bu deneme sürümünde sahte oyuncu göstermiyoruz, puanların bu cihazda durur.</Y></View>
+      ) : gc === 'bagsiz' ? (
+        <View style={st.kutu}><Y b={17} f="yari">Puanını dünyayla yarıştır</Y>
+          <Y b={16} r={R.soluk} style={{ marginVertical: 8 }}>Apple’ın Game Center’ını kullanıyoruz; ayrıca hesap açmazsın. Bağlanınca bu dönemin puanı gönderilir.</Y>
+          <Dugme ad="Game Center’a bağlan" onPress={gcYenile} /></View>
       ) : gc === 'kapali' ? (
         <View style={st.kutu}><Y b={17} f="yari">Game Center kapalı</Y>
           <Y b={16} r={R.soluk} style={{ marginVertical: 8 }}>Oyun aynen çalışır, puanların telefonda durur. Ayarlar’dan Game Center’a girersen bu dönemin puanı kendiliğinden gönderilir.</Y>
@@ -67,7 +71,7 @@ export function LigEkrani() {
           <Y b={14} r={R.soluk} style={{ marginTop: 12 }}>Eşit puan aynı sırayı paylaşır; önce ulaşan üstte görünür.</Y>
         </View>
       )}
-      {gc !== 'yok' && bekleyen > 0 ? <Y b={15} r={R.soluk} style={{ marginTop: 12 }}>{bekleyen} lig puanı gönderilmeyi bekliyor{gcHata ? ', bağlantı gelince yeniden denenecek' : ''}.</Y> : null}
+      {gc !== 'yok' && gc !== 'bagsiz' && bekleyen > 0 ? <Y b={15} r={R.soluk} style={{ marginTop: 12 }}>{bekleyen} lig puanı gönderilmeyi bekliyor{gcHata ? ', bağlantı gelince yeniden denenecek' : ''}.</Y> : null}
     </ScrollView>
   );
 }

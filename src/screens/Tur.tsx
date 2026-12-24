@@ -150,7 +150,7 @@ export function TurEkrani({ tur, basCevap, bitti, cik }: { tur: Tur; basCevap: C
           const no = soru.t === 'sira' ? (sonFaz ? (soru.d as string[]).indexOf(x) + 1 : sira.indexOf(x) + 1) : 0;
           return (
             <Animated.View key={i + x} entering={azHareket ? undefined : FadeInDown.delay(j * 45).duration(200)} style={{ flex: 1 }}>
-              <Bas kapali={sonFaz || elendi} secili={secildi} style={[st.secenek, stDurum[durum], elendi && { opacity: 0.18 }]}
+              <Bas kimlik={`secenek-${j}`} kapali={sonFaz || elendi} secili={secildi} style={[st.secenek, stDurum[durum], elendi && { opacity: 0.18 }]}
                 etiket={`${x}${sonFaz && durum === 'dogru' ? ', doğru' : durum === 'yanlis' ? ', yanlış' : ''}${no ? `, ${no}. sıra` : ''}`}
                 onPress={(e) => { if (soru.t === 'sira') { sirala(x); return; } setHalka((h) => ({ an: h.an + 1, ...e })); cevapla(x); }}>
                 {sonFaz && secildi && soru.t !== 'sira' && !azHareket ? <Halkalar an={halka.an} x={halka.x} y={halka.y} renk={dogru ? R.dogru : R.yanlis} /> : null}

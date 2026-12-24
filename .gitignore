@@ -12,10 +12,8 @@ dist/
 *.cer
 *.key
 *.pem
-# Tam soru bankası herkese açık depoda durmaz; depoda yalnız örnek banka vardır.
+# Doğrulanmamış soru taslakları depoya girmez; depoda yalnız kanıtı olan sorular (content/banka.tr.json) durur.
 content/sorular/
 content/kanit/
 content/paket/
 content/cikarilan.txt
-content/banka.tr.json
-content/rapor.json

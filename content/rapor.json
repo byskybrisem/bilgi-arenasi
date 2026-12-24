@@ -1,0 +1,33 @@
+{
+ "yazilan": 1050,
+ "dogrulama": {
+  "tamam": 864,
+  "yok": 186
+ },
+ "bankada": 864,
+ "kategori": {
+  "genel": 141,
+  "tarih": 126,
+  "cografya": 185,
+  "bilim": 127,
+  "spor": 101,
+  "edebiyat": 90,
+  "sinema": 94
+ },
+ "zorluk": {
+  "1": 229,
+  "2": 400,
+  "3": 235
+ },
+ "tip": {
+  "coktan": 757,
+  "mantik": 20,
+  "sira": 26,
+  "harita": 45,
+  "bayrak": 16
+ },
+ "dogruTekBasinaEnUzunOrani": 0.192,
+ "hata": 0,
+ "uyari": 100,
+ "kaynakSayfasi": 469
+}

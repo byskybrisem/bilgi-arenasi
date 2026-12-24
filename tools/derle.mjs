@@ -26,7 +26,7 @@ for (const d of fs.readdirSync(path.join(icerik, 'sorular')).sort()) {
     if (hepsi.some((x) => x.length > 46)) h('uzun seçenek');
     if (s.length > 170) h('uzun soru'); if (a.length > 210) h('uzun açıklama ' + a.length); if (a.length < 25) h('kısa açıklama');
     if (!sira && !/[?:…]$/.test(s)) h('soru işareti yok'); if (!/[.!”]$/.test(a)) h('açıklama noktasız');
-    if (/[\uFFFD]|Ã|Ä±|ÅŸ|Â/.test(satir)) h('bozuk karakter'); if (/\s{2,}/.test(s + a)) h('çift boşluk');
+    if (/[\uFFFD]|Ã|Ä±|ÅŸ|Â[\x80-\xBF]/.test(satir)) h('bozuk karakter'); if (/\s{2,}/.test(s + a)) h('çift boşluk');
     if (!sira) {
       const S = ' ' + latin(s) + ' ', D = latin(dd);
       if (D.length > 2 && S.includes(' ' + D + ' ')) h('cevap soruda');
@@ -63,12 +63,12 @@ const kno = (q) => { const c = kanit.get(q.id) ?? { u: 'taslak', ad: 'taslak', t
 const temiz = cikti.map(({ yer, g, ...q }) => ({ ...q, n: kno({ ...q }), ...(g ? { g } : {}) }));
 fs.writeFileSync(path.join(icerik, 'banka.tr.json'), JSON.stringify({ surum: Number(process.env.SURUM ?? 1), dil: 'tr', kaynaklar, sorular: temiz }).replaceAll('"t":"mantik"', '"t":"coktan"'));
 if (!taslak) fs.writeFileSync(path.join(icerik, 'rapor.json'), JSON.stringify({ ...rapor, kaynakSayfasi: kaynaklar.length }, null, 1));
-const pi = arg.indexOf('--paket');
+const pi = arg.indexOf('--paket'), pad = arg[pi + 2] ?? 'p';
 if (pi > 0) { // cevap ve açıklama YAZILMAZ; seçenekler karışık
-  const n = +arg[pi + 1], bek = sorular.filter((q) => !kanit.has(q.id) && !cikar.has(q.id) && !['mantik', 'harita'].includes(q.t));
-  fs.rmSync(path.join(icerik, 'paket'), { recursive: true, force: true }); fs.mkdirSync(path.join(icerik, 'paket'));
+  const n = +arg[pi + 1], verilen = new Set(fs.existsSync(path.join(icerik, 'paket')) ? fs.readdirSync(path.join(icerik, 'paket')).flatMap((f) => oku('paket/' + f).split('\n').map((l) => l.slice(0, 8))) : []), bek = sorular.filter((q) => !kanit.has(q.id) && !cikar.has(q.id) && !verilen.has(q.id) && !['harita'].includes(q.t));
+  fs.mkdirSync(path.join(icerik, 'paket'), { recursive: true });
   const boy = Math.ceil(bek.length / n);
-  for (let i = 0; i < n; i++) fs.writeFileSync(path.join(icerik, 'paket', `p${i + 1}.txt`), bek.slice(i * boy, (i + 1) * boy).map((q) => {
+  for (let i = 0; i < n; i++) fs.writeFileSync(path.join(icerik, 'paket', `${pad}${i + 1}.txt`), bek.slice(i * boy, (i + 1) * boy).map((q) => {
     const l = q.t === 'sira' ? q.d : [q.d, ...q.y]; const kar = [...l].sort((a, b) => crypto.createHash('md5').update(q.id + a).digest('hex') < crypto.createHash('md5').update(q.id + b).digest('hex') ? -1 : 1);
     return `${q.id} | ${q.t === 'sira' ? 'SIRALA: ' : ''}${q.s} | ${kar.join(' ; ')}`; }).join('\n') + '\n');
   console.log(bek.length, 'soru', n, 'pakete bölündü');

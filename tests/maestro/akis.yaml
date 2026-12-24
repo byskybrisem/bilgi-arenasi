@@ -1,0 +1,31 @@
+appId: com.lvstedy.sipbil
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: { text: "Karışık tur oyna" }, timeout: 60000 }
+- takeScreenshot: ana
+- tapOn: "Karışık tur oyna"
+- repeat:
+    times: 10
+    commands:
+      - extendedWaitUntil: { visible: { id: "secenek-0" }, timeout: 15000 }
+      - runFlow:
+          when: { visible: "Sıralamayı onayla" }
+          commands: [ { tapOn: { id: "secenek-0" } }, { tapOn: { id: "secenek-1" } }, { tapOn: { id: "secenek-2" } }, { tapOn: "Sıralamayı onayla" } ]
+      - runFlow:
+          when: { visible: "Yarıla.*" }
+          commands: [ { takeScreenshot: soru }, { tapOn: { id: "secenek-0" } } ]
+      - tapOn: { text: "Devam|Sonucu gör", optional: true }
+- extendedWaitUntil: { visible: "Tekrar oyna", timeout: 30000 }
+- takeScreenshot: sonuc
+- tapOn: "Ana ekran"
+- tapOn: "Sıralama"
+- assertVisible: "Game Center’a bağlan"
+- takeScreenshot: siralama
+- tapOn: "Ben"
+- assertVisible: "Tur: 1"
+- takeScreenshot: ben
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: { text: "Karışık tur oyna" }, timeout: 60000 }
+- tapOn: "Ben"
+- assertVisible: "Tur: 1"

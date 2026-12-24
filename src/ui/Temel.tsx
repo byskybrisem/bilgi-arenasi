@@ -14,14 +14,15 @@ export function Y({ b = 16, f = 'orta', r = R.yazi, orta, style, ...p }: YProps)
 }
 const AP = Animated.createAnimatedComponent(Pressable);
 /** Basınca içeri çöken dokunma yüzeyi; bütün düğmelerin temeli. */
-export function Bas({ children, onPress, style, etiket, ipucu, kapali, secili, rol = 'button', cok = 0.965 }: {
+export function Bas({ children, onPress, style, etiket, ipucu, kapali, secili, rol = 'button', cok = 0.965, kimlik }: {
+  kimlik?: string;
   children: React.ReactNode; onPress?: (e: { x: number; y: number }) => void; style?: StyleProp<ViewStyle>; etiket?: string; ipucu?: string;
   kapali?: boolean; secili?: boolean; rol?: 'button' | 'tab' | 'radio' | 'link' | 'switch'; cok?: number;
 }) {
   const s = useSharedValue(1);
   const st = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
   return (
-    <AP accessibilityRole={rol} accessibilityLabel={etiket} accessibilityHint={ipucu} disabled={kapali}
+    <AP testID={kimlik} accessibilityRole={rol} accessibilityLabel={etiket} accessibilityHint={ipucu} disabled={kapali}
       accessibilityState={{ disabled: !!kapali, selected: secili, checked: rol === 'switch' || rol === 'radio' ? !!secili : undefined }}
       onPressIn={() => { s.value = withTiming(cok, { duration: 70 }); }}
       onPressOut={() => { s.value = withSpring(1, { damping: 14, stiffness: 320 }); }}

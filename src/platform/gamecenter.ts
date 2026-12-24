@@ -14,7 +14,7 @@ interface Yerel {
 }
 /** Yalnız iOS derlemesinde vardır. Web denemesinde null: sıralama ekranı bunu açıkça söyler, sahte liste göstermez. */
 const yerel = Platform.OS === 'ios' ? requireOptionalNativeModule<Yerel>('GameCenter') : null;
-export type GcDurum = 'yok' | 'bekliyor' | 'acik' | 'kapali';
+export type GcDurum = 'yok' | 'bagsiz' | 'bekliyor' | 'acik' | 'kapali';
 
 export const gameCenter = {
   destekli: !!yerel,

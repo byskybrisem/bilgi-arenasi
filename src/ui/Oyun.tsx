@@ -36,14 +36,17 @@ export function OyunSaglayici({ children }: { children: React.ReactNode }) {
   const ref = useRef(d), mesgul = useRef(false), sistemAz = useReducedMotion();
   const yaz = useCallback((y: Durum) => { ref.current = y; setD(y); depo.yaz(y).catch(() => {}); }, []);
 
+  const baglan = useCallback(() => gameCenter.baslat((x, ad) => { setGc({ d: x, ad }); if (x === 'acik' && !ref.current.gcAcik) yaz({ ...ref.current, gcAcik: true }); }), [yaz]);
+  const gcKapat = useRef(() => {});
   useEffect(() => {
     let kapat = () => {};
     depo.oku().then(({ durum, kurtarildi: k }) => {
       ref.current = durum; setD(durum); setK(k); titresimAyarla(durum.ayarlar.titresim); setHazir(true);
-      kapat = gameCenter.baslat((x, ad) => setGc({ d: x, ad }));
+      if (!gameCenter.destekli) return;
+      if (durum.gcAcik) kapat = baglan(); else setGc({ d: 'bagsiz' });
     });
     return () => kapat();
-  }, []);
+  }, [baglan]);
 
   const esitleSimdi = useCallback(async () => {
     if (!gameCenter.destekli || mesgul.current) return;
@@ -93,8 +96,8 @@ export function OyunSaglayici({ children }: { children: React.ReactNode }) {
     favori(id) { const f = ref.current.favori; yaz({ ...ref.current, favori: f.includes(id) ? f.filter((x) => x !== id) : [...f, id] }); },
     ayar(a) { const y = { ...ref.current.ayarlar, ...a }; titresimAyarla(y.titresim); yaz({ ...ref.current, ayarlar: y }); },
     // Sıfırlama günlük hakkı ve gönderim defterini korur; silip yeniden oynayarak sıralama kasılamaz.
-    sifirla() { const e = ref.current; yaz({ ...bosDurum(), ayarlar: e.ayarlar, defter: e.defter, gunlukGunler: e.gunlukGunler.filter((g) => g === gunAnahtari(Date.now())), enIleriSaat: e.enIleriSaat, gorulme: e.gorulme }); },
-    gcYenile() { gameCenter.baslat((x, ad) => setGc({ d: x, ad })); }, esitleSimdi: () => { void esitleSimdi(); },
-  }), [d, hazir, kurtarildi, gc, gcHata, sistemAz, yaz, esitleSimdi]);
+    sifirla() { const e = ref.current; yaz({ ...bosDurum(), ayarlar: e.ayarlar, defter: e.defter, gcAcik: e.gcAcik, gunlukGunler: e.gunlukGunler.filter((g) => g === gunAnahtari(Date.now())), enIleriSaat: e.enIleriSaat, gorulme: e.gorulme }); },
+    gcYenile() { gcKapat.current(); gcKapat.current = baglan(); }, esitleSimdi: () => { void esitleSimdi(); },
+  }), [d, hazir, kurtarildi, gc, gcHata, sistemAz, yaz, esitleSimdi, baglan]);
   return <C.Provider value={deger}>{children}</C.Provider>;
 }
