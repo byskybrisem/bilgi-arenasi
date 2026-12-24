@@ -3,23 +3,30 @@ appId: com.lvstedy.sipbil
 - launchApp: { clearState: true }
 - extendedWaitUntil: { visible: { text: "Karışık tur oyna" }, timeout: 60000 }
 - takeScreenshot: ana
-- tapOn: "Karışık tur oyna"
+- tapOn: { text: "Karışık tur oyna", waitToSettleTimeoutMs: 300 }
+- extendedWaitUntil: { visible: { id: "secenek-0" }, timeout: 15000 }
+- takeScreenshot: soru
 - repeat:
-    times: 10
+    times: 45
+    while: { notVisible: "Tekrar oyna" }
     commands:
-      - extendedWaitUntil: { visible: { id: "secenek-0" }, timeout: 15000 }
-      - runFlow:
-          when: { visible: "Sıralamayı onayla" }
-          commands: [ { tapOn: { id: "secenek-0" } }, { tapOn: { id: "secenek-1" } }, { tapOn: { id: "secenek-2" } }, { tapOn: "Sıralamayı onayla" } ]
       - runFlow:
           when: { visible: "Yarıla.*" }
-          commands: [ { takeScreenshot: soru }, { tapOn: { id: "secenek-0" } } ]
-      - tapOn: { text: "Devam|Sonucu gör", optional: true }
-- extendedWaitUntil: { visible: "Tekrar oyna", timeout: 30000 }
+          commands: [ { tapOn: { id: "secenek-0", optional: true, waitToSettleTimeoutMs: 200 } } ]
+      - runFlow:
+          when: { visible: "Sıralamayı onayla" }
+          commands:
+            - tapOn: { id: "secenek-0", optional: true, waitToSettleTimeoutMs: 200 }
+            - tapOn: { id: "secenek-1", optional: true, waitToSettleTimeoutMs: 200 }
+            - tapOn: { id: "secenek-2", optional: true, waitToSettleTimeoutMs: 200 }
+            - tapOn: { text: "Sıralamayı onayla", optional: true, waitToSettleTimeoutMs: 200 }
+      - runFlow:
+          when: { visible: "Devam|Sonucu gör" }
+          commands: [ { tapOn: { text: "Devam|Sonucu gör", optional: true, waitToSettleTimeoutMs: 200 } } ]
+- assertVisible: "Tekrar oyna"
 - takeScreenshot: sonuc
 - tapOn: "Ana ekran"
 - tapOn: "Sıralama"
-- assertVisible: "Game Center’a bağlan"
 - takeScreenshot: siralama
 - tapOn: "Ben"
 - assertVisible: "Tur: 1"
@@ -29,3 +36,8 @@ appId: com.lvstedy.sipbil
 - extendedWaitUntil: { visible: { text: "Karışık tur oyna" }, timeout: 60000 }
 - tapOn: "Ben"
 - assertVisible: "Tur: 1"
+- tapOn: "Sıralama"
+- scrollUntilVisible: { element: "Game Center’a bağlan", direction: DOWN }
+- tapOn: "Game Center’a bağlan"
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: gamecenter

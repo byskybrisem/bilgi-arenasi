@@ -94,7 +94,7 @@ export function AnaEkran({ oyna }: { oyna: (m: Mod) => void }) {
   );
 }
 const st = StyleSheet.create({
-  ust: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, seri: { flexDirection: 'row', gap: 6, alignItems: 'baseline' },
+  ust: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, seri: { flexDirection: 'row', gap: 6, alignItems: 'baseline', backgroundColor: '#070A16D9', borderRadius: 14, borderWidth: 1, borderColor: R.cam, paddingHorizontal: 11, paddingVertical: 5 },
   gunluk: { marginTop: 14, borderRadius: 26, backgroundColor: R.vurgu, overflow: 'hidden', borderWidth: 1, borderColor: '#FFE3AE', padding: 11, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 14 },
   tarih: { width: 66, height: 60, borderRadius: 18, backgroundColor: '#FFD49A', alignItems: 'center', justifyContent: 'center' },
   etiket: { marginTop: 3, backgroundColor: '#070A16D9', borderRadius: 9, paddingHorizontal: 8, paddingVertical: 2, borderWidth: 1, borderColor: R.cam },

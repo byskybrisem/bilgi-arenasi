@@ -48,7 +48,7 @@ jobs:
         timeout-minutes: 20
         env: { MAESTRO_CLI_NO_ANALYTICS: 1, MAESTRO_DRIVER_STARTUP_TIMEOUT: 240000 }
         run: |
-          java -version 2>&1 | head -1; curl -fsSL https://get.maestro.dev -o /tmp/kur.sh; bash /tmp/kur.sh 2>&1 | tail -5; export PATH="$PATH:$HOME/.maestro/bin"; maestro --version
+          java -version 2>&1 | head -1; curl -fsSL https://get.maestro.mobile.dev -o /tmp/kur.sh; bash /tmp/kur.sh 2>&1 | tail -5; export PATH="$PATH:$HOME/.maestro/bin"; maestro --version
           (cd kanit && maestro --device $UDID test --format junit --output maestro.xml ../tests/maestro/akis.yaml)
       - name: Görüntüleri günlüğe küçültülmüş yaz
         if: always()
